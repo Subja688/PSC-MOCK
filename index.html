@@ -3,577 +3,205 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OMR Self-Check | S Ghosh Academy</title>
+  <title>OMR Auto-Scan Beta | S Ghosh Academy</title>
   <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --border: #e2e8f0;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Noto Sans Bengali', sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px; line-height: 1.5; }
-    .container { max-width: 1200px; margin: 0 auto; }
-
-    /* Header */
-    header {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-      text-align: center;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-    }
-    header h1 { font-size: 1.4rem; color: #0f172a; }
-    header p { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
-
-    /* Tabs */
-    .tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; }
-    .tab-btn {
-      padding: 10px 20px; border: 1px solid var(--border); background: var(--card);
-      border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--text);
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    /* Cards */
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
-    .hidden { display: none !important; }
-
-    /* Form Grid */
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
-    input[type="text"], input[type="number"], textarea {
-      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 0.95rem; outline: none;
-    }
-    input:focus, textarea:focus { border-color: var(--primary); }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
-      font-weight: 600; font-size: 0.95rem; transition: 0.2s;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
-
-    /* Split Layout for Student View */
-    .student-layout {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 850px) {
-      .student-layout { grid-template-columns: 1fr; }
-    }
-
-    /* Sticky Image Viewer */
-    .image-panel {
-      position: sticky;
-      top: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .upload-zone {
-      border: 2px dashed #94a3b8;
-      border-radius: 10px;
-      padding: 18px 12px;
-      text-align: center;
-      background: #f8fafc;
-      margin-bottom: 10px;
-      cursor: pointer;
-    }
-    .upload-zone:hover { border-color: var(--primary); background: #eff6ff; }
-    .zoom-controls { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; }
-    .img-viewport {
-      width: 100%;
-      max-height: 460px;
-      overflow: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #0f172a;
-      text-align: center;
-    }
-    .img-viewport img {
-      transform-origin: top left;
-      transition: width 0.15s ease;
-      display: block;
-      margin: 0 auto;
-    }
-
-    /* OMR Bubbles Grid */
-    .omr-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .q-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff;
-    }
-    .q-row.correct-row { border-color: var(--success); background: #f0fdf4; }
-    .q-row.wrong-row { border-color: var(--danger); background: #fef2f2; }
-    .q-num { font-weight: 700; font-size: 0.9rem; width: 28px; }
-    .bubbles { display: flex; gap: 6px; }
-    .bubble {
-      width: 30px; height: 30px; border-radius: 50%;
-      border: 1.5px solid #64748b; background: #fff;
-      font-weight: 700; font-size: 0.85rem; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      user-select: none;
-    }
-    .bubble.selected { background: #1e293b; color: #fff; border-color: #1e293b; }
-    .bubble.ans-correct { background: var(--success) !important; color: #fff !important; border-color: var(--success) !important; }
-    .bubble.ans-wrong { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
-
-    /* Result Summary Box */
-    .result-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 10px; margin: 14px 0;
-    }
-    .stat-box {
-      padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--border); background: #f8fafc;
-    }
-    .stat-box .val { font-size: 1.4rem; font-weight: 800; }
-    .stat-box .lbl { font-size: 0.8rem; color: var(--muted); }
-    .share-box {
-      background: #f1f5f9; padding: 10px; border-radius: 8px; margin-top: 12px;
-      word-break: break-all; font-size: 0.85rem; border: 1px solid var(--border);
-    }
-
-    @media print {
-      .tabs, .image-panel, .no-print { display: none !important; }
-      .student-layout { grid-template-columns: 1fr; }
-    }
+    body { font-family: 'Segoe UI', 'Noto Sans Bengali', sans-serif; background:#f4f6f9; color:#1e293b; padding:14px; }
+    .wrap { max-width:1150px; margin:0 auto; }
+    .card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:14px; }
+    .grid { display:grid; grid-template-columns:1fr 1.2fr; gap:14px; }
+    @media (max-width:850px) { .grid { grid-template-columns:1fr; } }
+    .omr-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; margin-top:10px; }
+    .row { display:flex; justify-content:space-between; align-items:center; border:1px solid #e2e8f0; padding:6px 8px; border-radius:8px; }
+    .bubbles { display:flex; gap:5px; }
+    .b { width:28px; height:28px; border-radius:50%; border:1px solid #64748b; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:700; font-size:12px; }
+    .b.sel { background:#0f172a; color:#fff; }
+    .b.ok { background:#16a34a; color:#fff; border-color:#16a34a; }
+    .b.bad { background:#dc2626; color:#fff; border-color:#dc2626; }
+    button { padding:9px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; font-weight:600; cursor:pointer; }
+    .primary { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+    .okbtn { background:#16a34a; color:#fff; border-color:#16a34a; }
+    canvas { width:100%; border:1px solid #cbd5e1; border-radius:8px; background:#0f172a; }
   </style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <h1>S Ghosh Academy | OMR Self-Check Portal</h1>
-    <p id="examTitleDisplay">WBPSC / WBSSC মক টেস্ট মূল্যায়ন (+1 সঠিক | -0.25 নেগেটিভ)</p>
-  </header>
-
-  <div class="tabs no-print">
-    <button class="tab-btn active" onclick="switchTab('student')">ছাত্র-ছাত্রী (OMR চেক)</button>
-    <button class="tab-btn" onclick="switchTab('teacher')">শিক্ষক / অ্যাডমিন (Answer Key)</button>
-  </div>
-
-  <!-- STUDENT SECTION -->
-  <div id="studentSection">
-    <div class="card no-print">
-      <div class="form-row">
-        <div>
-          <label>আপনার নাম</label>
-          <input type="text" id="studentName" placeholder="যেমন: অমিত দাস" />
-        </div>
-        <div>
-          <label>রোল নম্বর</label>
-          <input type="text" id="studentRoll" placeholder="যেমন: 1024" />
-        </div>
-      </div>
-      <p style="font-size: 0.85rem; color: var(--muted);">
-        নিয়ম: প্রতিটি সঠিক উত্তরে <strong>+<span id="dispPos">1</span></strong>, প্রতিটি ভুল উত্তরে <strong>-<span id="dispNeg">0.25</span></strong> কাটা হবে। ভুল করে ক্লিক হয়ে গেলে একই বাবলে আবার ক্লিক করে আন-সিলেক্ট করুন।
-      </p>
-    </div>
-
-    <!-- Result Summary -->
-    <div id="resultCard" class="card hidden">
-      <h2 style="font-size: 1.2rem; margin-bottom: 6px;">রেজাল্ট কার্ড</h2>
-      <p id="resultMeta" style="font-size: 0.9rem; color: var(--muted);"></p>
-      <div class="result-grid">
-        <div class="stat-box"><div class="val" id="resTotal" style="color:#1d4ed8;">0</div><div class="lbl">মোট প্রশ্ন</div></div>
-        <div class="stat-box"><div class="val" id="resCorrect" style="color:#16a34a;">0</div><div class="lbl">সঠিক উত্তর</div></div>
-        <div class="stat-box"><div class="val" id="resWrong" style="color:#dc2626;">0</div><div class="lbl">ভুল উত্তর</div></div>
-        <div class="stat-box"><div class="val" id="resSkip" style="color:#64748b;">0</div><div class="lbl">বাদ দেওয়া</div></div>
-        <div class="stat-box" style="background:#eff6ff; border-color:#93c5fd;">
-          <div class="val" id="resScore" style="color:#1e3a8a;">0.00</div>
-          <div class="lbl">ফাইনাল স্কোর</div>
-        </div>
-      </div>
-      <div class="no-print" style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-outline" onclick="window.print()">রেজাল্ট প্রিন্ট / PDF সেভ</button>
-        <button class="btn btn-outline" onclick="resetStudentAnswers()">আবার নতুন করে চেক করুন</button>
-      </div>
-    </div>
-
-    <!-- Split Layout -->
-    <div class="student-layout">
-      <!-- Image Upload & Zoom Panel -->
-      <div class="image-panel no-print">
-        <h3 style="font-size: 1rem; margin-bottom: 8px;">OMR শিটের ছবি আপলোড করুন</h3>
-        <label class="upload-zone" for="omrFileInput">
-          <div style="font-weight: 600; color: var(--primary);">ছবি তুলুন বা গ্যালারি থেকে বেছে নিন</div>
-          <div style="font-size: 0.8rem; color: var(--muted); margin-top: 2px;">JPG, PNG সাপোর্টেড (ছবি আপনার ফোনেই থাকবে)</div>
-          <input type="file" id="omrFileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-        </label>
-
-        <div id="imagePreviewWrap" class="hidden">
-          <div class="zoom-controls">
-            <div>
-              <button class="btn btn-outline btn-sm" onclick="changeZoom(-20)">−</button>
-              <span id="zoomLabel" style="font-size:0.85rem; font-weight:600; margin:0 4px;">100%</span>
-              <button class="btn btn-outline btn-sm" onclick="changeZoom(20)">+</button>
-              <button class="btn btn-outline btn-sm" onclick="resetZoom()">ফিট</button>
-            </div>
-            <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="removeImage()">মুছুন</button>
-          </div>
-          <div class="img-viewport">
-            <img id="omrPreviewImg" src="" alt="OMR Preview" style="width:100%;" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Digital OMR Bubbles Panel -->
-      <div class="card" style="margin-bottom:0;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="font-size: 1rem;">আপনার উত্তরগুলো চিহ্নিত করুন</h3>
-          <span id="answeredCount" style="font-size:0.85rem; color:var(--muted); font-weight:600;">উত্তর দেওয়া হয়েছে: 0</span>
-        </div>
-
-        <div id="omrGrid" class="omr-grid"></div>
-
-        <div class="no-print" style="margin-top: 16px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-success" onclick="evaluateOMR()">রেজাল্ট দেখুন</button>
-          <button class="btn btn-outline" onclick="resetStudentAnswers()">সব ক্লিয়ার করুন</button>
-        </div>
-      </div>
+<div class="wrap">
+  <div class="card">
+    <h2>S Ghosh Academy — OMR Pic Auto-Scan (Beta)</h2>
+    <p style="font-size:13px;color:#64748b;">দ্রষ্টব্য: এটি শুধুমাত্র একই লেআউটের OMR শিটের জন্য বেটা রিডার। ছবি আপলোডের পর বাবলগুলো যাচাই করে রেজাল্ট দেখুন।</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+      <input type="file" id="picInput" accept="image/*" />
+      <label>Columns: <input type="number" id="cols" value="4" min="1" max="6" style="width:60px;"></label>
+      <label>Rows/Col: <input type="number" id="rowsPerCol" value="25" min="1" max="100" style="width:70px;"></label>
+      <label>Threshold (0-255): <input type="number" id="thresh" value="120" min="30" max="230" style="width:75px;"></label>
+      <button class="primary" onclick="scanCanvas()">আবার স্ক্যান করুন</button>
     </div>
   </div>
 
-  <!-- TEACHER / ADMIN SECTION -->
-  <div id="teacherSection" class="hidden">
+  <div id="resBox" class="card" style="display:none;"></div>
+
+  <div class="grid">
     <div class="card">
-      <h2 style="font-size: 1.15rem; margin-bottom: 12px;">অ্যাডমিন প্যানেল — 1-Click Answer Key সেট করুন</h2>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="pasteKeyFromClipboard()">1-Click Clipboard Paste &amp; Save</button>
-        <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-          TXT / CSV Upload
-          <input type="file" accept=".txt,.csv" class="hidden" onchange="importKeyFile(event)" />
-        </label>
-        <button type="button" class="btn btn-outline btn-sm" onclick="loadPresetKey('ss_mock_100')">1-Click SS Mock 100 Preset</button>
+      <h3>Processed OMR View</h3>
+      <canvas id="omrCanvas" width="800" height="1000"></canvas>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3>Detected / Editable Answers</h3>
+        <button class="okbtn" onclick="calcScore()">+1 / -0.25 রেজাল্ট দেখুন</button>
       </div>
-
-      <div class="form-row">
-        <div>
-          <label>পরীক্ষার নাম</label>
-          <input type="text" id="cfgTitle" value="WBPSC / WBSSC মক টেস্ট" />
-        </div>
-        <div>
-          <label>সঠিক উত্তরে নম্বর (+)</label>
-          <input type="number" step="0.05" id="cfgPos" value="1" />
-        </div>
-        <div>
-          <label>ভুল উত্তরে নেগেটিভ (-)</label>
-          <input type="number" step="0.05" id="cfgNeg" value="0.25" />
-        </div>
-      </div>
-
-      <div style="margin-bottom: 12px;">
-        <label>Answer Key পেস্ট করুন (যেমন: ABCDABCD... অথবা 1.B 2.B 3.B — কমা, নম্বর বা স্পেস থাকলেও চলবে)</label>
-        <textarea id="cfgKey" rows="4" placeholder="ABCDABCDAB..."></textarea>
-      </div>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="applyTeacherConfig()">Answer Key সেভ ও লিংক তৈরি করুন</button>
-      </div>
-
-      <div id="shareResult" class="share-box hidden">
-        <strong>ছাত্র-ছাত্রীদের দেওয়ার শেয়ারযোগ্য লিংক:</strong>
-        <div id="shareUrlText" style="margin:6px 0; color:#1d4ed8;"></div>
-        <button class="btn btn-outline btn-sm" onclick="copyShareLink()">লিংক কপি করুন</button>
-      </div>
+      <div id="omrList" class="omr-list"></div>
     </div>
   </div>
 </div>
 
 <script>
-  const PRESETS = {
-    ss_mock_100: {
-      title: "SS 100 Marks Mock Test (Revised Key)",
-      pos: 1,
-      neg: 0.25,
-      key: "BBBBBBABABAABBAABBBBDBBBABBCDBADBDBBBBBABBBBBAABBAABBBBDBBBBAABBAABBBBBABBBBBBAAABABBAABBBABBABABBBB"
+  const ANSWER_KEY = "BBBBBBABABAABBAABBBBDBBBABBCDBADBDBBBBBABBBBBAABBAABBBBDBBBBAABBAABBBBBABBBBBBAAABABBAABBBABBABABBBB".split("");
+  let picks = {};
+  let evaluated = false;
+  let loadedImg = null;
+
+  document.getElementById("picInput").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => { loadedImg = img; scanCanvas(); };
+      img.src = ev.target.result;
+    };
+    r.readAsDataURL(f);
+  });
+
+  function scanCanvas() {
+    if (!loadedImg) return;
+    const canvas = document.getElementById("omrCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = 800;
+    canvas.height = Math.round((loadedImg.height / loadedImg.width) * 800);
+    ctx.drawImage(loadedImg, 0, 0, canvas.width, canvas.height);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    const thresh = Number(document.getElementById("thresh").value) || 120;
+
+    // Grayscale + threshold preview
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+      const v = gray < thresh ? 0 : 255;
+      d[i] = d[i+1] = d[i+2] = v;
     }
-  };
+    ctx.putImageData(imgData, 0, 0);
 
-  let state = {
-    title: PRESETS.ss_mock_100.title,
-    pos: PRESETS.ss_mock_100.pos,
-    neg: PRESETS.ss_mock_100.neg,
-    answerKey: PRESETS.ss_mock_100.key.split(""),
-    studentAnswers: {},
-    evaluated: false,
-    zoom: 100
-  };
-
-  function parseAnswerKey(raw) {
-    const cleaned = String(raw || "").toUpperCase().replace(/[^ABCD]/g, "");
-    return cleaned.split("");
-  }
-
-  async function loadFromURL() {
-    const params = new URLSearchParams(window.location.search);
-
-    if (params.has("keyUrl")) {
-      try {
-        const res = await fetch(params.get("keyUrl"), { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.title) state.title = data.title;
-          if (data.pos !== undefined) state.pos = parseFloat(data.pos) || 1;
-          if (data.neg !== undefined) state.neg = parseFloat(data.neg) || 0.25;
-          const k = parseAnswerKey(data.key);
-          if (k.length > 0) state.answerKey = k;
-        }
-      } catch (err) {
-        console.warn("keyUrl fetch failed, falling back to URL params/preset.", err);
-      }
-    }
-
-    if (params.has("key")) {
-      const k = parseAnswerKey(params.get("key"));
-      if (k.length > 0) state.answerKey = k;
-    }
-    if (params.has("pos")) state.pos = parseFloat(params.get("pos")) || 1;
-    if (params.has("neg")) state.neg = parseFloat(params.get("neg")) || 0.25;
-    if (params.has("title")) state.title = params.get("title");
-
-    syncInputsFromState();
-    updateHeader();
-    renderOMR();
-  }
-
-  function syncInputsFromState() {
-    document.getElementById("cfgTitle").value = state.title;
-    document.getElementById("cfgPos").value = state.pos;
-    document.getElementById("cfgNeg").value = state.neg;
-    document.getElementById("cfgKey").value = state.answerKey.join("");
-  }
-
-  function updateHeader() {
-    document.getElementById("examTitleDisplay").textContent =
-      `${state.title} (+${state.pos} সঠিক | -${state.neg} নেগেটিভ)`;
-    document.getElementById("dispPos").textContent = state.pos;
-    document.getElementById("dispNeg").textContent = state.neg;
-  }
-
-  function switchTab(tab) {
-    const isStudent = tab === "student";
-    document.getElementById("studentSection").classList.toggle("hidden", !isStudent);
-    document.getElementById("teacherSection").classList.toggle("hidden", isStudent);
-    const btns = document.querySelectorAll(".tab-btn");
-    btns[0].classList.toggle("active", isStudent);
-    btns[1].classList.toggle("active", !isStudent);
-  }
-
-  function renderOMR() {
-    const grid = document.getElementById("omrGrid");
-    grid.innerHTML = "";
+    const cols = Math.max(1, Number(document.getElementById("cols").value) || 4);
+    const rows = Math.max(1, Number(document.getElementById("rowsPerCol").value) || 25);
+    const totalQ = Math.min(ANSWER_KEY.length, cols * rows);
     const opts = ["A", "B", "C", "D"];
 
-    state.answerKey.forEach((correctAns, idx) => {
-      const qNo = idx + 1;
-      const chosen = state.studentAnswers[idx] || null;
+    picks = {};
+    evaluated = false;
+    document.getElementById("resBox").style.display = "none";
+
+    // Rough grid sampling (beta)
+    const padX = canvas.width * 0.08;
+    const padY = canvas.height * 0.08;
+    const usableW = canvas.width - padX * 2;
+    const usableH = canvas.height - padY * 2;
+    const colW = usableW / cols;
+    const rowH = usableH / rows;
+
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 1.5;
+
+    for (let q = 0; q < totalQ; q++) {
+      const c = Math.floor(q / rows);
+      const r = q % rows;
+      let bestOpt = null;
+      let bestDark = 0.45; // minimum darkness ratio
+
+      opts.forEach((opt, oi) => {
+        const cx = Math.round(padX + c * colW + colW * (0.35 + oi * 0.15));
+        const cy = Math.round(padY + r * rowH + rowH * 0.5);
+        const rad = Math.max(4, Math.min(colW, rowH) * 0.12);
+
+        let dark = 0, total = 0;
+        for (let y = -rad; y <= rad; y += 2) {
+          for (let x = -rad; x <= rad; x += 2) {
+            if (x*x + y*y > rad*rad) continue;
+            const px = Math.min(canvas.width - 1, Math.max(0, cx + x));
+            const py = Math.min(canvas.height - 1, Math.max(0, cy + y));
+            const idx = (py * canvas.width + px) * 4;
+            if (d[idx] < 128) dark++;
+            total++;
+          }
+        }
+        const ratio = total ? dark / total : 0;
+        if (ratio > bestDark) { bestDark = ratio; bestOpt = opt; }
+        ctx.strokeRect(cx - rad, cy - rad, rad * 2, rad * 2);
+      });
+
+      if (bestOpt) picks[q] = bestOpt;
+    }
+    renderList(totalQ);
+  }
+
+  function renderList(totalQ = ANSWER_KEY.length) {
+    const box = document.getElementById("omrList");
+    box.innerHTML = "";
+    const opts = ["A", "B", "C", "D"];
+
+    for (let i = 0; i < totalQ; i++) {
       const row = document.createElement("div");
-      row.className = "q-row";
-
-      if (state.evaluated && chosen) {
-        row.classList.add(chosen === correctAns ? "correct-row" : "wrong-row");
-      }
-
-      const numEl = document.createElement("div");
-      numEl.className = "q-num";
-      numEl.textContent = qNo + ".";
-      row.appendChild(numEl);
-
-      const bubblesDiv = document.createElement("div");
-      bubblesDiv.className = "bubbles";
+      row.className = "row";
+      row.innerHTML = `<strong>${i + 1}.</strong>`;
+      const bWrap = document.createElement("div");
+      bWrap.className = "bubbles";
 
       opts.forEach(opt => {
         const b = document.createElement("div");
-        b.className = "bubble";
+        b.className = "b";
         b.textContent = opt;
+        const chosen = picks[i];
+        const ans = ANSWER_KEY[i];
 
-        if (!state.evaluated) {
-          if (chosen === opt) b.classList.add("selected");
+        if (!evaluated) {
+          if (chosen === opt) b.classList.add("sel");
         } else {
-          if (opt === correctAns) b.classList.add("ans-correct");
-          else if (chosen === opt && opt !== correctAns) b.classList.add("ans-wrong");
+          if (opt === ans) b.classList.add("ok");
+          else if (chosen === opt) b.classList.add("bad");
         }
 
         b.onclick = () => {
-          if (state.evaluated) return;
-          if (state.studentAnswers[idx] === opt) {
-            delete state.studentAnswers[idx];
-          } else {
-            state.studentAnswers[idx] = opt;
-          }
-          renderOMR();
+          if (evaluated) return;
+          if (picks[i] === opt) delete picks[i];
+          else picks[i] = opt;
+          renderList(totalQ);
         };
-        bubblesDiv.appendChild(b);
+        bWrap.appendChild(b);
       });
 
-      row.appendChild(bubblesDiv);
-      grid.appendChild(row);
-    });
-
-    document.getElementById("answeredCount").textContent =
-      `উত্তর দেওয়া হয়েছে: ${Object.keys(state.studentAnswers).length} / ${state.answerKey.length}`;
-  }
-
-  function evaluateOMR() {
-    let correct = 0, wrong = 0, skip = 0;
-    state.answerKey.forEach((ans, idx) => {
-      const chosen = state.studentAnswers[idx];
-      if (!chosen) skip++;
-      else if (chosen === ans) correct++;
-      else wrong++;
-    });
-
-    const score = (correct * state.pos) - (wrong * state.neg);
-    state.evaluated = true;
-
-    const name = document.getElementById("studentName").value.trim() || "ছাত্র/ছাত্রী";
-    const roll = document.getElementById("studentRoll").value.trim() || "-";
-    document.getElementById("resultMeta").textContent = `নাম: ${name} | রোল: ${roll} | পরীক্ষা: ${state.title}`;
-    document.getElementById("resTotal").textContent = state.answerKey.length;
-    document.getElementById("resCorrect").textContent = correct;
-    document.getElementById("resWrong").textContent = wrong;
-    document.getElementById("resSkip").textContent = skip;
-    document.getElementById("resScore").textContent = score.toFixed(2);
-
-    document.getElementById("resultCard").classList.remove("hidden");
-    renderOMR();
-    document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
-  }
-
-  function resetStudentAnswers() {
-    state.studentAnswers = {};
-    state.evaluated = false;
-    document.getElementById("resultCard").classList.add("hidden");
-    renderOMR();
-  }
-
-  function applyTeacherConfig() {
-    const rawKey = document.getElementById("cfgKey").value;
-    const parsed = parseAnswerKey(rawKey);
-    if (parsed.length === 0) {
-      alert("অনুগ্রহ করে অন্তত একটি সঠিক Answer Key (A/B/C/D) লিখুন।");
-      return;
-    }
-    state.title = document.getElementById("cfgTitle").value.trim() || "OMR মক টেস্ট";
-    state.pos = parseFloat(document.getElementById("cfgPos").value) || 1;
-    state.neg = parseFloat(document.getElementById("cfgNeg").value) || 0.25;
-    state.answerKey = parsed;
-    state.studentAnswers = {};
-    state.evaluated = false;
-
-    updateHeader();
-    document.getElementById("resultCard").classList.add("hidden");
-    renderOMR();
-
-    const baseUrl = window.location.href.split("?")[0];
-    const url = `${baseUrl}?title=${encodeURIComponent(state.title)}&pos=${state.pos}&neg=${state.neg}&key=${encodeURIComponent(parsed.join(""))}`;
-    document.getElementById("shareUrlText").textContent = url;
-    document.getElementById("shareResult").classList.remove("hidden");
-  }
-
-  async function pasteKeyFromClipboard() {
-    try {
-      const text = await navigator.clipboard.readText();
-      const cleaned = parseAnswerKey(text).join("");
-      if (!cleaned) return alert("Clipboard-এ বৈধ A/B/C/D Key পাওয়া যায়নি।");
-      document.getElementById("cfgKey").value = cleaned;
-      applyTeacherConfig();
-    } catch {
-      alert("ব্রাউজার clipboard অনুমতি দেয়নি; বক্সে সরাসরি পেস্ট করুন।");
+      row.appendChild(bWrap);
+      box.appendChild(row);
     }
   }
 
-  function importKeyFile(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const cleaned = parseAnswerKey(evt.target.result).join("");
-      if (!cleaned) return alert("ফাইলে Key পাওয়া যায়নি।");
-      document.getElementById("cfgKey").value = cleaned;
-      applyTeacherConfig();
-    };
-    reader.readAsText(file);
+  function calcScore() {
+    let ok = 0, bad = 0, skip = 0;
+    ANSWER_KEY.forEach((ans, i) => {
+      const p = picks[i];
+      if (!p) skip++;
+      else if (p === ans) ok++;
+      else bad++;
+    });
+    const score = ok * 1 - bad * 0.25;
+    evaluated = true;
+    renderList();
+
+    const box = document.getElementById("resBox");
+    box.style.display = "block";
+    box.innerHTML = `<strong>Score: ${score.toFixed(2)}</strong> | সঠিক: ${ok} | ভুল: ${bad} | বাদ: ${skip}`;
   }
 
-  function loadPresetKey(name) {
-    const p = PRESETS[name];
-    if (!p) return;
-    document.getElementById("cfgTitle").value = p.title;
-    document.getElementById("cfgPos").value = p.pos;
-    document.getElementById("cfgNeg").value = p.neg;
-    document.getElementById("cfgKey").value = p.key;
-    applyTeacherConfig();
-  }
-
-  function copyShareLink() {
-    const txt = document.getElementById("shareUrlText").textContent;
-    navigator.clipboard.writeText(txt).then(() => alert("লিংক কপি হয়েছে! এখন হোয়াটসঅ্যাপ বা টেলিগ্রামে শেয়ার করুন।"));
-  }
-
-  /* Image Upload & Zoom Functions */
-  function handleImageUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      const img = document.getElementById("omrPreviewImg");
-      img.src = evt.target.result;
-      state.zoom = 100;
-      applyZoom();
-      document.getElementById("imagePreviewWrap").classList.remove("hidden");
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function changeZoom(delta) {
-    state.zoom = Math.max(60, Math.min(300, state.zoom + delta));
-    applyZoom();
-  }
-
-  function resetZoom() {
-    state.zoom = 100;
-    applyZoom();
-  }
-
-  function applyZoom() {
-    document.getElementById("omrPreviewImg").style.width = state.zoom + "%";
-    document.getElementById("zoomLabel").textContent = state.zoom + "%";
-  }
-
-  function removeImage() {
-    document.getElementById("omrFileInput").value = "";
-    document.getElementById("omrPreviewImg").src = "";
-    document.getElementById("imagePreviewWrap").classList.add("hidden");
-  }
-
-  loadFromURL();
+  renderList();
 </script>
 </body>
 </html>
