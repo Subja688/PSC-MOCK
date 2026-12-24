@@ -194,7 +194,7 @@
       </p>
     </div>
 
-    <!-- Result Summary (Hidden until evaluated) -->
+    <!-- Result Summary -->
     <div id="resultCard" class="card hidden">
       <h2 style="font-size: 1.2rem; margin-bottom: 6px;">রেজাল্ট কার্ড</h2>
       <p id="resultMeta" style="font-size: 0.9rem; color: var(--muted);"></p>
@@ -214,7 +214,7 @@
       </div>
     </div>
 
-    <!-- Split Layout: Left Image Upload + Right Bubbles -->
+    <!-- Split Layout -->
     <div class="student-layout">
       <!-- Image Upload & Zoom Panel -->
       <div class="image-panel no-print">
@@ -261,7 +261,17 @@
   <!-- TEACHER / ADMIN SECTION -->
   <div id="teacherSection" class="hidden">
     <div class="card">
-      <h2 style="font-size: 1.15rem; margin-bottom: 12px;">অ্যাডমিন প্যানেল — Answer Key সেট করুন</h2>
+      <h2 style="font-size: 1.15rem; margin-bottom: 12px;">অ্যাডমিন প্যানেল — 1-Click Answer Key সেট করুন</h2>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="pasteKeyFromClipboard()">1-Click Clipboard Paste &amp; Save</button>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+          TXT / CSV Upload
+          <input type="file" accept=".txt,.csv" class="hidden" onchange="importKeyFile(event)" />
+        </label>
+        <button type="button" class="btn btn-outline btn-sm" onclick="loadPresetKey('ss_mock_100')">1-Click SS Mock 100 Preset</button>
+      </div>
+
       <div class="form-row">
         <div>
           <label>পরীক্ষার নাম</label>
@@ -278,8 +288,8 @@
       </div>
 
       <div style="margin-bottom: 12px;">
-        <label>Answer Key পেস্ট করুন (যেমন: ABCDABCD... অথবা 1.A 2.B 3.C — কমা বা স্পেস থাকলেও চলবে)</label>
-        <textarea id="cfgKey" rows="4" placeholder="ABCDABCDAB...">ABCDABCDAB</textarea>
+        <label>Answer Key পেস্ট করুন (যেমন: ABCDABCD... অথবা 1.B 2.B 3.B — কমা, নম্বর বা স্পেস থাকলেও চলবে)</label>
+        <textarea id="cfgKey" rows="4" placeholder="ABCDABCDAB..."></textarea>
       </div>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -296,23 +306,49 @@
 </div>
 
 <script>
+  const PRESETS = {
+    ss_mock_100: {
+      title: "SS 100 Marks Mock Test (Revised Key)",
+      pos: 1,
+      neg: 0.25,
+      key: "BBBBBBABABAABBAABBBBDBBBABBCDBADBDBBBBBABBBBBAABBAABBBBDBBBBAABBAABBBBBABBBBBBAAABABBAABBBABBABABBBB"
+    }
+  };
+
   let state = {
-    title: "WBPSC / WBSSC মক টেস্ট",
-    pos: 1,
-    neg: 0.25,
-    answerKey: ["A","B","C","D","A","B","C","D","A","B"],
+    title: PRESETS.ss_mock_100.title,
+    pos: PRESETS.ss_mock_100.pos,
+    neg: PRESETS.ss_mock_100.neg,
+    answerKey: PRESETS.ss_mock_100.key.split(""),
     studentAnswers: {},
     evaluated: false,
     zoom: 100
   };
 
   function parseAnswerKey(raw) {
-    const cleaned = raw.toUpperCase().replace(/[^ABCD]/g, "");
+    const cleaned = String(raw || "").toUpperCase().replace(/[^ABCD]/g, "");
     return cleaned.split("");
   }
 
-  function loadFromURL() {
+  async function loadFromURL() {
     const params = new URLSearchParams(window.location.search);
+
+    if (params.has("keyUrl")) {
+      try {
+        const res = await fetch(params.get("keyUrl"), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.title) state.title = data.title;
+          if (data.pos !== undefined) state.pos = parseFloat(data.pos) || 1;
+          if (data.neg !== undefined) state.neg = parseFloat(data.neg) || 0.25;
+          const k = parseAnswerKey(data.key);
+          if (k.length > 0) state.answerKey = k;
+        }
+      } catch (err) {
+        console.warn("keyUrl fetch failed, falling back to URL params/preset.", err);
+      }
+    }
+
     if (params.has("key")) {
       const k = parseAnswerKey(params.get("key"));
       if (k.length > 0) state.answerKey = k;
@@ -321,12 +357,16 @@
     if (params.has("neg")) state.neg = parseFloat(params.get("neg")) || 0.25;
     if (params.has("title")) state.title = params.get("title");
 
+    syncInputsFromState();
+    updateHeader();
+    renderOMR();
+  }
+
+  function syncInputsFromState() {
     document.getElementById("cfgTitle").value = state.title;
     document.getElementById("cfgPos").value = state.pos;
     document.getElementById("cfgNeg").value = state.neg;
     document.getElementById("cfgKey").value = state.answerKey.join("");
-    updateHeader();
-    renderOMR();
   }
 
   function updateHeader() {
@@ -455,6 +495,41 @@
     const url = `${baseUrl}?title=${encodeURIComponent(state.title)}&pos=${state.pos}&neg=${state.neg}&key=${encodeURIComponent(parsed.join(""))}`;
     document.getElementById("shareUrlText").textContent = url;
     document.getElementById("shareResult").classList.remove("hidden");
+  }
+
+  async function pasteKeyFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      const cleaned = parseAnswerKey(text).join("");
+      if (!cleaned) return alert("Clipboard-এ বৈধ A/B/C/D Key পাওয়া যায়নি।");
+      document.getElementById("cfgKey").value = cleaned;
+      applyTeacherConfig();
+    } catch {
+      alert("ব্রাউজার clipboard অনুমতি দেয়নি; বক্সে সরাসরি পেস্ট করুন।");
+    }
+  }
+
+  function importKeyFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const cleaned = parseAnswerKey(evt.target.result).join("");
+      if (!cleaned) return alert("ফাইলে Key পাওয়া যায়নি।");
+      document.getElementById("cfgKey").value = cleaned;
+      applyTeacherConfig();
+    };
+    reader.readAsText(file);
+  }
+
+  function loadPresetKey(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    document.getElementById("cfgTitle").value = p.title;
+    document.getElementById("cfgPos").value = p.pos;
+    document.getElementById("cfgNeg").value = p.neg;
+    document.getElementById("cfgKey").value = p.key;
+    applyTeacherConfig();
   }
 
   function copyShareLink() {
